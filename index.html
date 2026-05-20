@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Processing System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            background: #94a3b8;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        /* 手机屏幕 */
+        .screen {
+            width: 402px;
+            height: 874px;
+            background: #f0f4f8;
+            border-radius: 48px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        /* 状态栏 */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 28px 0;
+            height: 54px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1f2e;
+            flex-shrink: 0;
+            background: #f0f4f8;
+        }
+
+        .status-time {
+            letter-spacing: 0.5px;
+        }
+
+        .status-icons {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .icon-signal, .icon-wifi, .icon-battery {
+            fill: #1a1f2e;
+        }
+
+        .icon-signal { width: 18px; height: 18px; }
+        .icon-wifi { width: 16px; height: 16px; }
+        .icon-battery { width: 25px; height: 12px; }
+
+        /* 主内容区 - 可滚动 */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 20px 24px 100px;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 0;
+            background: transparent;
+        }
+
+        /* 可折叠任务卡片 */
+        .task-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 24px;
+            flex-shrink: 0;
+        }
+
+        .task-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .task-header:active {
+            background: #f8fafc;
+        }
+
+        .task-header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .task-icon {
+            width: 32px;
+            height: 32px;
+            background: #3b82f6;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .task-icon svg {
+            width: 18px;
+            height: 18px;
+            fill: #ffffff;
+        }
+
+        .task-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .task-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .task-subtitle {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .task-arrow {
+            width: 20px;
+            height: 20px;
+            fill: #cbd5e1;
+            transition: transform 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .task-arrow.expanded {
+            transform: rotate(180deg);
+        }
+
+        .task-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .task-body.expanded {
+            max-height: 600px;
+        }
+
+        .task-content {
+            padding: 0 20px 20px;
+        }
+
+        .task-divider {
+            height: 1px;
+            background: #f1f5f9;
+            margin-bottom: 16px;
+        }
+
+        .task-section {
+            margin-bottom: 16px;
+        }
+
+        .task-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .task-section-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .task-section-icon {
+            width: 16px;
+            height: 16px;
+            fill: #3b82f6;
+            flex-shrink: 0;
+        }
+
+        .task-section-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        .task-section-text {
+            font-size: 14px;
+            color: #334155;
+            line-height: 1.6;
+            padding-left: 24px;
+        }
+
+        .task-hint {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 12px;
+            background: #f0fdf4;
+            border-radius: 8px;
+            margin-top: 12px;
+        }
+
+        .task-hint-icon {
+            width: 14px;
+            height: 14px;
+            fill: #10b981;
+            flex-shrink: 0;
+        }
+
+        .task-hint-text {
+            font-size: 12px;
+            color: #059669;
+        }
+
+        /* 系统图标 */
+        .system-icon {
+            width: 72px;
+            height: 72px;
+            margin: 20px auto 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #e2e8f0;
+            border-radius: 16px;
+            border: 1px solid #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .system-icon svg {
+            width: 36px;
+            height: 36px;
+            stroke: #475569;
+            stroke-width: 1.8;
+            fill: none;
+        }
+
+        /* 提示文字 */
+        .prompt-text {
+            text-align: center;
+            font-size: 16px;
+            color: #64748b;
+            margin-bottom: 32px;
+            letter-spacing: 0.3px;
+            flex-shrink: 0;
+        }
+
+        /* 输入框区域 */
+        .input-section {
+            width: 100%;
+            margin-bottom: 24px;
+        }
+
+        .input-box {
+            width: 100%;
+            min-height: 200px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #334155;
+            resize: none;
+            font-family: inherit;
+            margin-bottom: 16px;
+        }
+
+        .input-box:focus {
+            outline: none;
+            border-color: #94a3b8;
+        }
+
+        .input-box::placeholder {
+            color: #94a3b8;
+        }
+
+        /* 按钮 */
+        .btn {
+            display: block;
+            width: 100%;
+            max-width: 200px;
+            margin: 0 auto;
+            padding: 14px 32px;
+            background: #3b82f6;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover {
+            background: #2563eb;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        /* 加载状态 - 接在输入框下面 */
+        .loading-section {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin: 0 0 24px 0;
+            padding: 16px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+        }
+
+        .system-avatar-small {
+            width: 36px;
+            height: 36px;
+            background: #e2e8f0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .system-avatar-small svg {
+            width: 20px;
+            height: 20px;
+            stroke: #64748b;
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .loading-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .spinner-small {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e2e8f0;
+            border-top-color: #64748b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        /* 结果区域 - 接在加载下面 */
+        .result-section {
+            display: none;
+            flex-direction: column;
+            width: 100%;
+            margin-bottom: 24px;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .system-label {
+            font-size: 12px;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .system-notice {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 12px;
+            padding: 12px 16px;
+            background: #e2e8f0;
+            border-radius: 8px;
+            border-left: 3px solid #94a3b8;
+            line-height: 1.5;
+        }
+
+        .editor-container {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            gap: 8px;
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            background: #fafafa;
+        }
+
+        .toolbar-btn {
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: 1px solid #e2e8f0;
+            color: #64748b;
+            font-size: 13px;
+            cursor: pointer;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toolbar-btn:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .rich-editor {
+            width: 100%;
+            min-height: 300px;
+            border: none;
+            padding: 16px;
+            font-size: 15px;
+            line-height: 1.8;
+            color: #334155;
+            font-family: inherit;
+            resize: none;
+        }
+
+        .rich-editor:focus {
+            outline: none;
+        }
+
+        .rich-editor:disabled {
+            background: #f8fafc;
+            color: #64748b;
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            display: block;
+            width: 100%;
+            max-width: 200px;
+            margin: 0 auto;
+            padding: 14px 32px;
+            background: #3b82f6;
+            border: none;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+
+        .submit-btn:hover {
+            background: #2563eb;
+        }
+
+        .submit-btn.submitted {
+            background: #cbd5e1;
+            color: #64748b;
+            cursor: default;
+        }
+
+        /* 底部指示条 */
+        .home-indicator {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 134px;
+            height: 5px;
+            background: #1a1f2e;
+            border-radius: 3px;
+            z-index: 100;
+        }
+
+        /* 隐藏 */
+        .hidden { display: none !important; }
+        .visible { display: flex !important; }
+        .visible-block { display: block !important; }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <!-- 手机屏幕 -->
+    <div class="screen">
+        <!-- 状态栏 -->
+        <div class="status-bar">
+            <span class="status-time" id="clock">10:42</span>
+            <div class="status-icons">
+                <svg class="icon-signal" viewBox="0 0 24 24">
+                    <path d="M2 17h2v4H2v-4zm4-5h2v9H6v-9zm4-4h2v13h-2V8zm4-3h2v16h-2V5zm4-2h2v18h-2V3z"/>
+                </svg>
+                <svg class="icon-wifi" viewBox="0 0 24 24">
+                    <path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/>
+                </svg>
+                <svg class="icon-battery" viewBox="0 0 24 24">
+                    <path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="content" id="mainContent">
+            <!-- 可折叠任务卡片 -->
+            <div class="task-card">
+                <div class="task-header" onclick="toggleTask()">
+                    <div class="task-header-left">
+                        <div class="task-icon">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                            </svg>
+                        </div>
+                        <div class="task-title-group">
+                            <div class="task-title">当前任务：校园快闪展览项目</div>
+                            <div class="task-subtitle">角色：主设计师 · 点击展开详情</div>
+                        </div>
+                    </div>
+                    <svg class="task-arrow" id="taskArrow" viewBox="0 0 24 24">
+                        <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+                    </svg>
+                </div>
+                <div class="task-body" id="taskBody">
+                    <div class="task-content">
+                        <div class="task-divider"></div>
+                        <div class="task-section">
+                            <div class="task-section-header">
+                                <svg class="task-section-icon" viewBox="0 0 24 24">
+                                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                                </svg>
+                                <span class="task-section-label">场景</span>
+                            </div>
+                            <div class="task-section-text">校园快闪展览项目</div>
+                        </div>
+                        <div class="task-section">
+                            <div class="task-section-header">
+                                <svg class="task-section-icon" viewBox="0 0 24 24">
+                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                </svg>
+                                <span class="task-section-label">角色</span>
+                            </div>
+                            <div class="task-section-text">被试扮演设计团队的主设计师</div>
+                        </div>
+                        <div class="task-section">
+                            <div class="task-section-header">
+                                <svg class="task-section-icon" viewBox="0 0 24 24">
+                                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                                </svg>
+                                <span class="task-section-label">任务描述</span>
+                            </div>
+                            <div class="task-section-text">甲方（王主任）发来一段杂乱的语音反馈，AI助手已将语音转录成文字并生成了一份60分的《展览创意设计方案》。请你将它优化成100分水平。</div>
+                        </div>
+                        <div class="task-section">
+                            <div class="task-section-header">
+                                <svg class="task-section-icon" viewBox="0 0 24 24">
+                                    <path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67zM11.71 19c-1.78 0-3.22-1.4-3.22-3.14 0-1.62 1.05-2.76 2.81-3.12 1.77-.36 3.6-1.21 4.62-2.58.39 1.29.59 2.65.59 4.04 0 2.65-2.15 4.8-4.8 4.8z"/>
+                                </svg>
+                                <span class="task-section-label">优化要求</span>
+                            </div>
+                            <div class="task-section-text">· 按创意模块（视觉概念、互动体验、材料创意）分别优化<br>· 每个模块需提炼核心创意亮点，并用设计语言清晰表达</div>
+                        </div>
+                        <div class="task-hint">
+                            <svg class="task-hint-icon" viewBox="0 0 24 24">
+                                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                            </svg>
+                            <span class="task-hint-text">提示：点击上方箭头可收起任务面板</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 系统图标 -->
+            <div class="system-icon" id="headerIcon">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+                    <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                </svg>
+            </div>
+            <p class="prompt-text" id="headerText">请输入待处理的原始文本数据。</p>
+
+            <!-- 输入区域 -->
+            <div class="input-section" id="inputSection">
+                <textarea class="input-box" id="userInput">小王啊，快闪店方案我看了。主视觉那个绿色有点没活力，换更抓眼球的颜色吧，比如五彩斑斓的黑？还有线上H5，用户体验太差，步骤太多，又注册又验证码的，能不能扫码直接抽奖？线下展台那个透明亚克力太贵了，换成瓦楞纸也行，但质感绝对不能掉啊。辛苦了。</textarea>
+                <button class="btn" id="generateBtn" onclick="startProcessing()">一键生成</button>
+            </div>
+
+            <!-- 加载状态 - 接在输入框下面 -->
+            <div class="loading-section" id="loadingSection">
+                <div class="system-avatar-small">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+                        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                    </svg>
+                </div>
+                <div class="loading-content">
+                    <div class="spinner-small"></div>
+                    <span class="loading-text" id="loadingText">系统处理中，请等待...</span>
+                </div>
+            </div>
+
+            <!-- 结果区域 - 接在加载下面 -->
+            <div class="result-section" id="resultSection">
+                <div class="result-header">
+                    <div class="system-avatar-small">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/>
+                            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                        </svg>
+                    </div>
+                    <span class="system-label">SYSTEM</span>
+                </div>
+                <div class="system-notice">
+                    以下为结构化转换结果。请在系统文本框内进行二次校验及修改，确认无误后归档。
+                </div>
+                <div class="editor-container">
+                    <div class="editor-toolbar">
+                        <button class="toolbar-btn">B</button>
+                        <button class="toolbar-btn">I</button>
+                        <button class="toolbar-btn">U</button>
+                        <button class="toolbar-btn">≡</button>
+                        <button class="toolbar-btn">1.</button>
+                    </div>
+                    <textarea class="rich-editor" id="resultEditor" placeholder="处理结果..."></textarea>
+                </div>
+                <button class="submit-btn" id="submitBtn" onclick="confirmSubmit()">确认修改并提交</button>
+            </div>
+        </div>
+
+        <div class="home-indicator"></div>
+    </div>
+
+    <script>
+        // 时钟更新
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${hours}:${minutes}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 折叠/展开任务卡片
+        function toggleTask() {
+            const taskBody = document.getElementById('taskBody');
+            const taskArrow = document.getElementById('taskArrow');
+            
+            if (taskBody.classList.contains('expanded')) {
+                taskBody.classList.remove('expanded');
+                taskArrow.classList.remove('expanded');
+            } else {
+                taskBody.classList.add('expanded');
+                taskArrow.classList.add('expanded');
+            }
+        }
+
+        // AI回复数据
+        const demoData = `编号：
+《展览创意设计方案》
+甲方说绿色不够有活力，主视觉换成"五彩斑斓的黑"，我打算用黑色背景加彩虹反光贴膜，标题做渐变色字体，应该就够抓眼球了。
+线上H5步骤太多，用户得注册和验证码，改成一扫二维码直接进大转盘抽奖，中奖率设高点拉人气。
+线下展台透明亚克力太贵了，换成瓦楞纸搭建，表面覆一层亮面膜，远看有光泽近看也不廉价，质感不会掉。`;
+
+        // 开始处理
+        function startProcessing() {
+            const loadingSection = document.getElementById('loadingSection');
+            const loadingText = document.getElementById('loadingText');
+            const generateBtn = document.getElementById('generateBtn');
+            
+            // 禁用生成按钮
+            generateBtn.disabled = true;
+            
+            // 显示加载（接在输入框下面）
+            loadingSection.style.display = 'flex';
+            
+            // 滚动到加载位置
+            setTimeout(() => {
+                loadingSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+            
+            // 2.5秒后显示结果
+            setTimeout(() => {
+                loadingText.textContent = '处理完毕。';
+                
+                setTimeout(() => {
+                    loadingSection.style.display = 'none';
+                    loadingText.textContent = '系统处理中，请等待...';
+                    
+                    // 显示结果区域（接在后面）
+                    const resultSection = document.getElementById('resultSection');
+                    resultSection.style.display = 'flex';
+                    document.getElementById('resultEditor').value = demoData;
+                    
+                    // 重置提交按钮
+                    const submitBtn = document.getElementById('submitBtn');
+                    submitBtn.textContent = '确认修改并提交';
+                    submitBtn.classList.remove('submitted');
+                    submitBtn.disabled = false;
+                    document.getElementById('resultEditor').disabled = false;
+                    document.querySelector('.editor-toolbar').style.display = 'flex';
+                    
+                    // 滚动到结果位置
+                    setTimeout(() => {
+                        resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 100);
+                }, 300);
+            }, 2500);
+        }
+
+        // 确认提交
+        function confirmSubmit() {
+            const submitBtn = document.getElementById('submitBtn');
+            const editor = document.getElementById('resultEditor');
+            
+            // 禁用编辑
+            editor.disabled = true;
+            
+            // 改变按钮状态 - 浅灰色
+            submitBtn.textContent = '已提交';
+            submitBtn.classList.add('submitted');
+            submitBtn.disabled = true;
+            
+            // 隐藏工具栏
+            document.querySelector('.editor-toolbar').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
